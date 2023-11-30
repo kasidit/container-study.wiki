@@ -353,9 +353,7 @@ Chain INPUT (policy ACCEPT)
 target     prot opt source               destination         
 
 Chain FORWARD (policy DROP) 
-target     prot opt source               destination         
-DOCKER-USER  all  --  anywhere             anywhere            
-DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
+target     prot opt source               destination                 
 .. snip ..
 $
 </pre>
@@ -368,13 +366,10 @@ $ iptables --list
 Fatal: can't open lock file /run/xtables.lock: Permission denied
 ubuntu@vm01:~$ sudo iptables --list
 Chain INPUT (policy ACCEPT)
-target     prot opt source               destination         
+target     prot opt source               destination  
 
 Chain FORWARD (policy ACCEPT)
-target     prot opt source               destination         
-DOCKER-USER  all  --  anywhere             anywhere            
-DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere             ctstate RELATED,ESTABLISHED
+target     prot opt source               destination            
 .. snip ..            
 $ 
 $ sudo ip netns exec myboxc ping 172.16.0.1
