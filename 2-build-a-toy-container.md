@@ -356,30 +356,7 @@ Chain FORWARD (policy DROP)
 target     prot opt source               destination         
 DOCKER-USER  all  --  anywhere             anywhere            
 DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere             ctstate RELATED,ESTABLISHED
-DOCKER     all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere            
-
-Chain OUTPUT (policy ACCEPT)
-target     prot opt source               destination         
-
-Chain DOCKER (1 references)
-target     prot opt source               destination         
-
-Chain DOCKER-ISOLATION-STAGE-1 (1 references)
-target     prot opt source               destination         
-DOCKER-ISOLATION-STAGE-2  all  --  anywhere             anywhere            
-RETURN     all  --  anywhere             anywhere            
-
-Chain DOCKER-ISOLATION-STAGE-2 (1 references)
-target     prot opt source               destination         
-DROP       all  --  anywhere             anywhere            
-RETURN     all  --  anywhere             anywhere            
-
-Chain DOCKER-USER (1 references)
-target     prot opt source               destination         
-RETURN     all  --  anywhere             anywhere
+.. snip ..
 $
 </pre>
 <p>
@@ -398,29 +375,7 @@ target     prot opt source               destination
 DOCKER-USER  all  --  anywhere             anywhere            
 DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
 ACCEPT     all  --  anywhere             anywhere             ctstate RELATED,ESTABLISHED
-DOCKER     all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere            
-ACCEPT     all  --  anywhere             anywhere            
-
-Chain OUTPUT (policy ACCEPT)
-target     prot opt source               destination         
-
-Chain DOCKER (1 references)
-target     prot opt source               destination         
-
-Chain DOCKER-ISOLATION-STAGE-1 (1 references)
-target     prot opt source               destination         
-DOCKER-ISOLATION-STAGE-2  all  --  anywhere             anywhere            
-RETURN     all  --  anywhere             anywhere            
-
-Chain DOCKER-ISOLATION-STAGE-2 (1 references)
-target     prot opt source               destination         
-DROP       all  --  anywhere             anywhere            
-RETURN     all  --  anywhere             anywhere            
-
-Chain DOCKER-USER (1 references)
-target     prot opt source               destination         
-RETURN     all  --  anywhere             anywhere            
+.. snip ..            
 $ 
 $ sudo ip netns exec myboxc ping 172.16.0.1
 PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
