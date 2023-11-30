@@ -345,7 +345,7 @@ PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
 $
 </pre>
 <p>
-จาก <href a="https://serverfault.com/questions/1109293/ubuntu-22-04-netns-with-veth-connected-to-bridge-unable-to-ping-gateway">serverfault</a> มีผู้ค้นพบว่า การติดตั้ง docker ส่งผลกระทบคือ docker ได้ปิดไม่ให้มีการ forward packet ใน IPTABLE rules หรือกล่าวอีกอย่างคือกำหนดค่า firewall ของเครื่องโฮสต์ไม่ให้ส่งต่อแพคเก็ตออก ผู้อ่านสามารถเช็คได้โดยใช้คำสั่ง sudo iptables --list 
+จาก <a href="https://serverfault.com/questions/1109293/ubuntu-22-04-netns-with-veth-connected-to-bridge-unable-to-ping-gateway">serverfault</a> มีผู้ค้นพบว่า การติดตั้ง docker ส่งผลกระทบคือ docker ได้ปิดไม่ให้มีการ forward packet ใน IPTABLE rules หรือกล่าวอีกอย่างคือกำหนดค่า firewall ของเครื่องโฮสต์ไม่ให้ส่งต่อแพคเก็ตออก ผู้อ่านสามารถเช็คได้โดยใช้คำสั่ง sudo iptables --list 
 <p>
 <pre>
 $ sudo iptables --list
