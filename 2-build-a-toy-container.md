@@ -21,6 +21,8 @@ containers  images
 <p>
 <pre>
 root@host01:/home/openstack# mkdir images/alpine
+root@host01:/home/openstack# sudo apt install containerd
+... snip ...
 root@host01:/home/openstack# apt install docker.io
 ... snip ...
 root@host01:/home/openstack# CID=$(docker run -d alpine true)
@@ -206,6 +208,261 @@ PING 10.90.0.3 (10.90.0.3) 56(84) bytes of data.
 rtt min/avg/max/mdev = 0.056/0.099/0.186/0.061 ms
 openstack@host01:~$ 
 </pre>
+<p>
+<p>
+<h2>6.5 เชื่อมต่อ container เข้ากับ Linux bridge network</h2>
+<p>
+<p>
+ในกรณีที่เครื่องโฮสต์มี bridge-utils แพคเกจติดตั้งอยู่แล้วและ สมมุติว่ามีการสร้าง bridge br0 ขึ้น แล้วผู้อ่านได้กำหนดค่า 
+/etc/netplan/00-installer-config.yaml ให้เป็น 
+<pre>
+network:
+  ethernets:
+    ens3:
+      dhcp4: false
+  bridges:
+    br0:
+      interfaces: [ ens3 ]
+      parameters:
+        stp: true
+        forward-delay: 0
+      addresses:
+      - 172.16.200.2/16
+      gateway4: 172.16.0.1
+      nameservers:
+        addresses:
+        - 8.8.8.8
+        search:
+        - tu.ac.th
+  version: 2
+</pre>
+ซึ่งเราจะสมมุติให้เครื่องโฮสต์มี IP คือ 172.16.200.2 อยู่ใน subnet 172.16.0.0/16 และมี gateway คือ 172.16.0.1 และบนเครื่องมี linux bridge ได้แก่
+<pre>
+$ brctl show
+bridge name	bridge id		STP enabled	interfaces
+br0		8000.003377700101	yes		ens3
+docker0		8000.0242651a6020	no		
+$
+</pre>
+<p>
+ในตอนนี้เราจะเชื่อมต่อคอนเทนเนอร์ที่สร้างขึ้นเข้ากับ bridge br0 และกำหนดค่า IP address ของคอนเทนเนอร์ให้เป็น 172.16.201.1/16 
+นอกจากนั้น เราจะกำหนดค่าทุกอย่างจากบนเครื่องโฮสต์ และใช้คำสั่ง ip netns และ ip -n เพื่อกำหนดค่าของ network namespace ในคอนเทนเนอร์ที่สร้างขึ้นก่อนหน้า 
+<p>
+ในอันดับแรกเราจะตั้งชื่อของ network namespace ของคอนเทนเนอร์ mybox ว่า myboxc และกำหนดค่าอื่นๆเพื่อสร้าง veth คู่หนึ่งได้แก่ 
+vethBrH และ vethBrC ซึ่งเราจะต่อ vethBrC เข้ากับคอนเทนเนอร์ mybox และต่อ vethBrH เข้ากับเครื่องโฮสต์ และกำหนดค่า IP ชั่วคราวให้ทั้งสอง
+และทดสอบว่าทั้งสอง ping กันได้ แล้วลบค่า IP ชั่วคราวของทั้งสอง veth Interfaces ออก 
+โดยใช้คำสั่งต่อไปนี้ (ขอให้สังเกตุว่าออกคำสั่งบนเครื่องโฮสต์ทั้งสิ้น)
+<pre>
+$ pidof unshare
+9014
+$ CID=9014
+$ sudo ip netns attach myboxc $CID
+$ ip netns show
+myboxc
+$ sudo ip link add name vethBrH type veth peer name vethBrC
+$ sudo ip link set vethBrC netns myboxc
+$ sudo ip link set dev vethBrH up
+$ sudo ip addr add 10.80.0.2/24 dev vethBrH
+$ 
+$ sudo ip netns exec myboxc ip addr add 10.80.0.1/24 dev vethBrC 
+$ sudo ip netns exec myboxc ip link set dev vethBrC up
+$ sudo ip netns exec myboxc ping 10.80.0.2
+PING 10.80.0.2 (10.80.0.2) 56(84) bytes of data.
+64 bytes from 10.80.0.2: icmp_seq=1 ttl=64 time=0.263 ms
+64 bytes from 10.80.0.2: icmp_seq=2 ttl=64 time=0.079 ms
+^C
+--- 10.80.0.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1011ms
+rtt min/avg/max/mdev = 0.079/0.171/0.263/0.092 ms
+$ 
+$ sudo ip netns exec myboxc ip addr del 10.80.0.1/24 dev vethBrC
+$ sudo ip addr del 10.80.0.2/24 dev vethBrH
+</pre>
+<p>
+ในอันดับถัดไปเราจะเชื่อมต่อ vethBrH เข้ากับ br0 และกำหนดค่า IP ของคอนเทนเนอร์ mybox ให้เป็น 172.16.201.1/16 
+<pre>
+$ brctl show
+bridge name	bridge id		STP enabled	interfaces
+br0		8000.003377700101	yes		ens3
+docker0		8000.0242651a6020	no		
+$ 
+$ sudo ip link set vethBrH master br0
+$ brctl show
+bridge name	bridge id		STP enabled	interfaces
+br0		8000.003377700101	yes		ens3
+							vethBrH
+docker0		8000.0242651a6020	no		
+$ sudo ip link set dev vethBrH up
+$ sudo ip -n myboxc addr add 172.16.201.1/16 dev vethBrC 
+$ sudo ip -n myboxc link set vethBrC up
+</pre>
+<p>
+หลังจากนั้นเมื่อ ลอง ping IP ของเครื่องโฮสต์คือ 172.16.200.1 จากในคอนเทนเนอร์ (IP 172.16.201.1) จะพบว่า ping ได้ 
+แต่จะไม่สามารถ ping จากในคอนเทนเนอร์ไปที่ gateway หรือ 172.16.0.1 ได้
+<pre>
+$ sudo ip netns exec myboxc ping 172.16.200.1
+PING 172.16.200.1 (172.16.200.1) 56(84) bytes of data.
+64 bytes from 172.16.200.1: icmp_seq=1 ttl=64 time=0.213 ms
+64 bytes from 172.16.200.1: icmp_seq=2 ttl=64 time=0.096 ms
+64 bytes from 172.16.200.1: icmp_seq=3 ttl=64 time=0.093 ms
+^C
+--- 172.16.200.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2038ms
+rtt min/avg/max/mdev = 0.093/0.134/0.213/0.055 ms
+$
+$ sudo ip netns exec myboxc ping 172.16.0.1
+PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
+^C
+--- 172.16.0.1 ping statistics ---
+4 packets transmitted, 0 received, 100% packet loss, time 3078ms
+$ 
+</pre>
+<p>
+ในอันดับถัดไป เราจะกำหนดค่า routing table ในคอนเทนเนอร์ โดยกำหนดค่า default gateway ใน routing table ของ 
+network namespace ของคอนเทนเนอร์ mybox 
+<pre>
+$ sudo ip netns exec myboxc route
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+172.16.0.0      0.0.0.0         255.255.0.0     U     0      0        0 vethBrC
+ubuntu@vm01:~$ sudo ip netns exec myboxc ip route add default dev vethBrC via 172.16.0.1
+ubuntu@vm01:~$ 
+$ sudo ip netns exec myboxc route
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+default         172.16.0.1      0.0.0.0         UG    0      0        0 vethBrC
+172.16.0.0      0.0.0.0         255.255.0.0     U     0      0        0 vethBrC
+$ 
+</pre>
+<p>
+แต่อย่างไรก็ดี ก็ยังพบปัญหาที่ไม่สามารถ ping ไปยัง gateway ได้เหมือนเดิม 
+<pre>
+$ sudo ip netns exec myboxc ping 172.16.0.1
+PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
+^C
+--- 172.16.0.1 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2051ms
+$
+</pre>
+<p>
+จาก <href a="https://serverfault.com/questions/1109293/ubuntu-22-04-netns-with-veth-connected-to-bridge-unable-to-ping-gateway">serverfault</a> มีผู้ค้นพบว่า การติดตั้ง docker ส่งผลกระทบคือ docker ได้ปิดไม่ให้มีการ forward packet ใน IPTABLE rules หรือกล่าวอีกอย่างคือกำหนดค่า firewall ของเครื่องโฮสต์ไม่ให้ส่งต่อแพคเก็ตออก ผู้อ่านสามารถเช็คได้โดยใช้คำสั่ง sudo iptables --list 
+<p>
+<pre>
+$ sudo iptables --list
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain FORWARD (policy DROP) 
+target     prot opt source               destination         
+DOCKER-USER  all  --  anywhere             anywhere            
+DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere             ctstate RELATED,ESTABLISHED
+DOCKER     all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere            
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain DOCKER (1 references)
+target     prot opt source               destination         
+
+Chain DOCKER-ISOLATION-STAGE-1 (1 references)
+target     prot opt source               destination         
+DOCKER-ISOLATION-STAGE-2  all  --  anywhere             anywhere            
+RETURN     all  --  anywhere             anywhere            
+
+Chain DOCKER-ISOLATION-STAGE-2 (1 references)
+target     prot opt source               destination         
+DROP       all  --  anywhere             anywhere            
+RETURN     all  --  anywhere             anywhere            
+
+Chain DOCKER-USER (1 references)
+target     prot opt source               destination         
+RETURN     all  --  anywhere             anywhere
+$
+</pre>
+<p>
+ซึ่งจะต้องเปลี่ยนกฏ iptables ให้ ACCEPT FORWARD แพคเกต และจะพบว่าสามารถ ping จากคอนเทนเนอร์ไปยัง IP อื่นที่อยู่ใน subnet เดียวกัน หรือติดต่อกับ internet ผ่าน gateway 172.16.0.1 ได้ตามปกติ
+<p>
+<pre>
+$ sudo iptables --policy FORWARD ACCEPT
+$ iptables --list
+Fatal: can't open lock file /run/xtables.lock: Permission denied
+ubuntu@vm01:~$ sudo iptables --list
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain FORWARD (policy ACCEPT)
+target     prot opt source               destination         
+DOCKER-USER  all  --  anywhere             anywhere            
+DOCKER-ISOLATION-STAGE-1  all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere             ctstate RELATED,ESTABLISHED
+DOCKER     all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere            
+ACCEPT     all  --  anywhere             anywhere            
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain DOCKER (1 references)
+target     prot opt source               destination         
+
+Chain DOCKER-ISOLATION-STAGE-1 (1 references)
+target     prot opt source               destination         
+DOCKER-ISOLATION-STAGE-2  all  --  anywhere             anywhere            
+RETURN     all  --  anywhere             anywhere            
+
+Chain DOCKER-ISOLATION-STAGE-2 (1 references)
+target     prot opt source               destination         
+DROP       all  --  anywhere             anywhere            
+RETURN     all  --  anywhere             anywhere            
+
+Chain DOCKER-USER (1 references)
+target     prot opt source               destination         
+RETURN     all  --  anywhere             anywhere            
+$ 
+$ sudo ip netns exec myboxc ping 172.16.0.1
+PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
+64 bytes from 172.16.0.1: icmp_seq=1 ttl=64 time=0.590 ms
+64 bytes from 172.16.0.1: icmp_seq=2 ttl=64 time=0.671 ms
+64 bytes from 172.16.0.1: icmp_seq=3 ttl=64 time=0.697 ms
+^C
+--- 172.16.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2039ms
+rtt min/avg/max/mdev = 0.590/0.652/0.697/0.045 ms
+$ 
+</pre>
+<p> 
+ถ้าผู้อ่านจะลองเปลี่ยนไปลองจากภายใน bash shell ของ Toy คอนเทนเนอร์ก็ทำได้เช่นกัน 
+<pre>
+/ # route
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+default         172.16.0.1      0.0.0.0         UG    0      0        0 vethBrC
+172.16.0.0      *               255.255.0.0     U     0      0        0 vethBrC
+/ # 
+/ # ping 172.16.0.12
+PING 172.16.0.12 (172.16.0.12): 56 data bytes
+64 bytes from 172.16.0.12: seq=0 ttl=64 time=1.401 ms
+64 bytes from 172.16.0.12: seq=1 ttl=64 time=0.499 ms
+^C
+--- 172.16.0.12 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 0.499/0.950/1.401 ms
+/ # 
+/ # ping 8.8.8.8
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: seq=0 ttl=105 time=22.902 ms
+64 bytes from 8.8.8.8: seq=1 ttl=105 time=22.778 ms
+^C
+--- 8.8.8.8 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 22.778/22.840/22.902 ms
+/ # 
+</pre>
+<p>
+ในอันดับ ถัดไปจะเป็นการเชื่อมต่อไปยัง virtual network อีกแบบหนึ่ง ขอให้นึกว่าย้อนกลับไปยังตอนที่ 6 แล้วต่อด้วยตอนที่ 7 เลย
 <p>
 <p>
 <h2>7. ติดตั้ง openvswitch สร้าง bridge ชื่อ ovsbr0 สร้าง gw1 และเชื่อมต่อ vethH เข้ากับ ovsbr0</h2>
