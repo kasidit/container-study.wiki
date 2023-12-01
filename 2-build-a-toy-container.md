@@ -213,7 +213,11 @@ ubuntu@host01:~$
 <h2>6.5 เชื่อมต่อ container เข้ากับ Linux bridge network</h2>
 <p>
 <p>
-ในกรณีที่เครื่องโฮสต์ host01 มี bridge-utils แพคเกจติดตั้งอยู่แล้วและ สมมุติว่ามีการสร้าง bridge br0 ขึ้น แล้วผู้อ่านได้กำหนดค่า 
+ถ้าไม่มี bridge-utils แพคเกจติดตั้งอยู่ก็ให้ติดตั้ง
+<pre>
+$ sudo apt install bridge-utils
+</pre>
+ในกรณีที่เครื่องโฮสต์ host01 มี bridge-utils แพคเกจติดตั้งอยู่แล้ว สมมุติว่ามีการสร้าง bridge br0 ขึ้น แล้วผู้อ่านได้กำหนดค่า 
 /etc/netplan/00-installer-config.yaml ให้เป็น 
 <pre>
 network:
@@ -236,7 +240,7 @@ network:
         - tu.ac.th
   version: 2
 </pre>
-ซึ่งเราจะสมมุติให้เครื่องโฮสต์มี IP คือ 172.16.200.2 อยู่ใน subnet 172.16.0.0/16 และมี gateway คือ 172.16.0.1 และบนเครื่องมี linux bridge ได้แก่
+ซึ่งเราจะสมมุติให้เครื่องโฮสต์มี IP ของ br0 interface คือ 172.16.200.2 อยู่ใน subnet 172.16.0.0/16 และมี gateway คือ 172.16.0.1 และบนเครื่องมี linux bridge br0 ซึ่งมี interface ที่เชื่อมต่อในปัจจุบันคือ ens3 
 <pre>
 $ brctl show
 bridge name	bridge id		STP enabled	interfaces
