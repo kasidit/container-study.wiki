@@ -3,15 +3,15 @@
 <a href="https://www.youtube.com/watch?v=sK5i-N34im8&t=2923s">Youtube Presentation ของ Jérôme Petazzoni</a>
 วัตถุประสงค์ของการทดลองนี้คือการศึกษาคำสั่งพื้นฐานที่เกี่ยวข้องกับการจัดการทรัพยากรในระบบลินุกซ์ และเรียนรู้เนมสเปซ (namespace) จากยูทูปข้างต้น วิทยากร (Jérôme Petazzoni) แนะนำให้ผู้อ่านใช้ซอฟต์แวร์คอนเทนเนอร์ เช่น ระบบด็อกเกอร์ หรือระบบอื่น ถ้าผู้อ่านต้องการนำคอนเทนเนอร์ไปใช้งานจริง วิธีการสร้างคอนเทนเนอร์ที่วิทยากรที่นำเสนอเป็นไปเพื่อการศึกษาเท่านั้น 
 <p>
-ในการทดลองนี้ ผู้เขียนจะปรับตำอธิบายจากยูทูปข้างต้น ตามสภาพแวดล้อมของเครื่องที่ใช้สำหรับทำการทดลอง สมมุติว่าผู้อ่านกำลังทำการทดลองนี้และผู้อ่านได้ล็อกอินเข้าใช้งานเครื่องคอมพิวเตอร์ชื่อ host01 ภายใต้บัญชีผู้ใช้ชื่อ openstack และเครื่อง host01 ได้รับการติดตั้งระบบปฏิบัติการลินุกซ์ชนิด Ubuntu 20.04 
+ในการทดลองนี้ ผู้เขียนจะปรับตำอธิบายจากยูทูปข้างต้น ตามสภาพแวดล้อมของเครื่องที่ใช้สำหรับทำการทดลอง สมมุติว่าผู้อ่านกำลังทำการทดลองนี้และผู้อ่านได้ล็อกอินเข้าใช้งานเครื่องคอมพิวเตอร์ชื่อ host01 ภายใต้บัญชีผู้ใช้ชื่อ ubuntu และเครื่อง host01 ได้รับการติดตั้งระบบปฏิบัติการลินุกซ์ชนิด Ubuntu 20.04 
 <p>
 <h2>1. สร้างไดเรกทอรี่ สำหรับเก็บอิมเมจสำหรับคอนเทนเนอร์ และเทมเพลตอิมเมจ</h2>
 <p>
 <pre>
-openstack@host01:~$ sudo su
-root@host01:/home/openstack# mount --make-private /
-root@host01:/home/openstack# mkdir -p images containers
-root@host01:/home/openstack# ls
+ubuntu@host01:~$ sudo su
+root@host01:/home/ubuntu# mount --make-private /
+root@host01:/home/ubuntu# mkdir -p images containers
+root@host01:/home/ubuntu# ls
 containers  images
 </pre>
 <p>
@@ -20,12 +20,12 @@ containers  images
 <h2>2. ใช้ด็อกเกอร์ดาวน์โหลดและสร้างเทมเพลตอิมเมจ</h2>
 <p>
 <pre>
-root@host01:/home/openstack# mkdir images/alpine
-root@host01:/home/openstack# sudo apt install containerd
+root@host01:/home/ubuntu# mkdir images/alpine
+root@host01:/home/ubuntu# sudo apt install containerd
 ... snip ...
-root@host01:/home/openstack# apt install docker.io
+root@host01:/home/ubuntu# apt install docker.io
 ... snip ...
-root@host01:/home/openstack# CID=$(docker run -d alpine true)
+root@host01:/home/ubuntu# CID=$(docker run -d alpine true)
 Unable to find image 'alpine:latest' locally
 latest: Pulling from library/alpine
 a0d0a0d46f8b: Pulling fs layer
@@ -34,12 +34,12 @@ a0d0a0d46f8b: Download complete
 a0d0a0d46f8b: Pull complete
 Digest: sha256:e1c082e3d3c45cccac829840a25941e679c25d438cc8412c2fa221cf1a824e6a
 Status: Downloaded newer image for alpine:latest
-root@host01:/home/openstack# echo $CID
+root@host01:/home/ubuntu# echo $CID
 0b80e2be6ae20a90b4d07904fb2c93d0f175b28f9d0d31e5efae647198a1544a
-root@host01:/home/openstack# ls images
+root@host01:/home/ubuntu# ls images
 alpine
-root@host01:/home/openstack# ls images/alpine
-root@host01:/home/openstack#
+root@host01:/home/ubuntu# ls images/alpine
+root@host01:/home/ubuntu#
 </pre>
 <p>
 <b>เริ่มไซด์ไลนด์:</b> ผู้อ่านสามารถสำรวจอิมเมจและคอนเทนเนอร์ที่ด็อกเกอร์สร้างได้ดังนี้
@@ -59,46 +59,46 @@ l
 ผู้อ่านจะคัดลอกเนื้อหาของ alpine ลินุกซ์ จากด็อกเกอร์มาไว้ที่ไดเรกทอรี่ images/alpine
 <p>
 <pre>
-root@host01:/home/openstack# docker export $CID | tar -C images/alpine/ -xf-
-root@host01:/home/openstack# ls images/alpine/
+root@host01:/home/ubuntu# docker export $CID | tar -C images/alpine/ -xf-
+root@host01:/home/ubuntu# ls images/alpine/
 bin  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-root@host01:/home/openstack# cp -R images/alpine/ containers/mybox
-root@host01:/home/openstack# ls containers/mybox
+root@host01:/home/ubuntu# cp -R images/alpine/ containers/mybox
+root@host01:/home/ubuntu# ls containers/mybox
 bin  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-root@host01:/home/openstack# 
-root@host01:/home/openstack# echo "MYBOX" > containers/mybox/MYBOX.txt
-root@host01:/home/openstack# ls containers/mybox
+root@host01:/home/ubuntu# 
+root@host01:/home/ubuntu# echo "MYBOX" > containers/mybox/MYBOX.txt
+root@host01:/home/ubuntu# ls containers/mybox
 bin  dev  etc  home  lib  media  mnt  MYBOX.txt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-root@host01:/home/openstack#
+root@host01:/home/ubuntu#
 </pre>
 <p>
 <p>
 <h2>3. สร้างเนมสเปซสำหรับคอนเทนเนอร์</h2>
 <p>
 <pre>
-root@host01:/home/openstack# unshare --mount --uts --ipc --net --pid --fork bash
-root@host01:/home/openstack# hostname mybox
-root@host01:/home/openstack# exec bash
-root@<b>mybox</b>:/home/openstack# 
+root@host01:/home/ubuntu# unshare --mount --uts --ipc --net --pid --fork bash
+root@host01:/home/ubuntu# hostname mybox
+root@host01:/home/ubuntu# exec bash
+root@<b>mybox</b>:/home/ubuntu# 
 </pre>
 <p>
 <h2>4. สร้างเม้าท์พ๊อยต์และรูทไดเรกทอรี่สำหรับคอนเทนเนอร์</h2>
 <p>
 <pre>
-root@mybox:/home/openstack# cd /
-root@mybox:/# mount --bind /home/openstack/containers/mybox /home/openstack/containers/mybox
-root@mybox:/# mount --move /home/openstack/containers/mybox /home/openstack/
-root@mybox:/# cd /home/openstack/
-root@mybox:/home/openstack# ls
+root@mybox:/home/ubuntu# cd /
+root@mybox:/# mount --bind /home/ubuntu/containers/mybox /home/ubuntu/containers/mybox
+root@mybox:/# mount --move /home/ubuntu/containers/mybox /home/ubuntu/
+root@mybox:/# cd /home/ubuntu/
+root@mybox:/home/ubuntu# ls
 bin  dev  etc  home  lib  media  mnt  MYBOX.txt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-root@mybox:/home/openstack# mkdir oldroot
-root@mybox:/home/openstack# pivot_root . oldroot
-root@mybox:/home/openstack# ls
+root@mybox:/home/ubuntu# mkdir oldroot
+root@mybox:/home/ubuntu# pivot_root . oldroot
+root@mybox:/home/ubuntu# ls
 bash: /usr/bin/ls: No such file or directory
-root@mybox:/home/openstack# bin/ls
+root@mybox:/home/ubuntu# bin/ls
 MYBOX.txt  dev        home       media      oldroot    proc       run        srv        tmp        var
 bin        etc        lib        mnt        opt        root       sbin       sys        usr
-root@mybox:/home/openstack# exec chroot . bin/sh
+root@mybox:/home/ubuntu# exec chroot . bin/sh
 / # 
 </pre>
 <p>
@@ -153,13 +153,13 @@ none on /proc type proc (rw,relatime)
 ให้ผู้อ่านเปิดเทอร์มินอลแล้วล็อกอินเข้าสู่เครื่อง host01
 <p>
 <pre>
-openstack@host01:~$ pidof unshare
+ubuntu@host01:~$ pidof unshare
 5662
-openstack@host01:~$ CID=5662
-openstack@host01:~$ sudo ip link add name vethH type veth peer name vethC
-openstack@host01:~$ sudo ip link set vethC netns $CID
-openstack@host01:~$ sudo ip link set dev vethH up
-openstack@host01:~$ sudo ip addr add 10.90.0.2/24 dev vethH
+ubuntu@host01:~$ CID=5662
+ubuntu@host01:~$ sudo ip link add name vethH type veth peer name vethC
+ubuntu@host01:~$ sudo ip link set vethC netns $CID
+ubuntu@host01:~$ sudo ip link set dev vethH up
+ubuntu@host01:~$ sudo ip addr add 10.90.0.2/24 dev vethH
 </pre>
 <p>
 ให้ผู้อ่านกลับไปที่เทอร์มินอลของคอนเทนเนอร์ mybox
@@ -197,7 +197,7 @@ round-trip min/avg/max = 0.096/0.197/0.399 ms
 ให้ผู้อ่านกลับไปที่เทอร์มินอลของเครื่อง host01
 <p>
 <pre>
-openstack@host01:~$ ping 10.90.0.3
+ubuntu@host01:~$ ping 10.90.0.3
 PING 10.90.0.3 (10.90.0.3) 56(84) bytes of data.
 64 bytes from 10.90.0.3: icmp_seq=1 ttl=64 time=0.186 ms
 64 bytes from 10.90.0.3: icmp_seq=2 ttl=64 time=0.056 ms
@@ -206,14 +206,14 @@ PING 10.90.0.3 (10.90.0.3) 56(84) bytes of data.
 --- 10.90.0.3 ping statistics ---
 3 packets transmitted, 3 received, 0% packet loss, time 2043ms
 rtt min/avg/max/mdev = 0.056/0.099/0.186/0.061 ms
-openstack@host01:~$ 
+ubuntu@host01:~$ 
 </pre>
 <p>
 <p>
 <h2>6.5 เชื่อมต่อ container เข้ากับ Linux bridge network</h2>
 <p>
 <p>
-ในกรณีที่เครื่องโฮสต์มี bridge-utils แพคเกจติดตั้งอยู่แล้วและ สมมุติว่ามีการสร้าง bridge br0 ขึ้น แล้วผู้อ่านได้กำหนดค่า 
+ในกรณีที่เครื่องโฮสต์ host01 มี bridge-utils แพคเกจติดตั้งอยู่แล้วและ สมมุติว่ามีการสร้าง bridge br0 ขึ้น แล้วผู้อ่านได้กำหนดค่า 
 /etc/netplan/00-installer-config.yaml ให้เป็น 
 <pre>
 network:
@@ -417,17 +417,35 @@ round-trip min/avg/max = 22.778/22.840/22.902 ms
 <p>
 <h2>7. ติดตั้ง openvswitch สร้าง bridge ชื่อ ovsbr0 สร้าง gw1 และเชื่อมต่อ vethH เข้ากับ ovsbr0</h2>
 <p>
+ในตอนนี้เราสมมุติว่าผู้อ่านได้กำหนดค่า 
+/etc/netplan/00-installer-config.yaml บน network stack ของเครื่อง host01ให้เป็น 
+<pre>
+network:
+  ethernets:
+    ens3:
+      addresses:
+      - 172.16.200.2/16
+      gateway4: 172.16.0.1
+      nameservers:
+        addresses:
+        - 8.8.8.8
+        search:
+        - tu.ac.th
+  version: 2
+</pre>
+ซึ่งเราจะสมมุติให้ interface ens3 ของเครื่องโฮสต์มี IP คือ 172.16.200.2 อยู่ใน subnet 172.16.0.0/16 และมี gateway คือ 172.16.0.1 
 <p>
-ให้ผู้อ่านปฏิบัติงานต่อที่เทอร์มินอลของเครื่อง host01
+ให้ผู้อ่านปฏิบัติงานต่อที่เทอร์มินอลของเครื่อง host01 เพื่อติดตั้ง openvswitch และเพิ่ม switch ovsbr0 และต่อ interface gw1 เข้ากับ ovsbr0 
+และสร้างคู่ veth แล้วนำอันหนึ่งไปแปะไว้ในคอนเทนเนอร์ และอีกอันไปต่อเข้ากับ ovsbr0 และทดสอบว่าสามารถ ping กันระหว่างโฮสต์กับคอนเทนเนอร์ได้
 <p>
 <pre>
-openstack@host01:~$ sudo apt update
-openstack@host01:~$ sudo apt install openvswitch-switch
-openstack@host01:~$ sudo ovs-vsctl add-br ovsbr0
-openstack@host01:~$ sudo ovs-vsctl add-port ovsbr0 gw1 -- set interface gw1 type=internal
-openstack@host01:~$ sudo ip address add 10.90.0.1/24 dev gw1
-openstack@host01:~$ sudo ip link set gw1 up
-openstack@host01:~$ sudo ovs-vsctl show
+ubuntu@host01:~$ sudo apt update
+ubuntu@host01:~$ sudo apt install openvswitch-switch
+ubuntu@host01:~$ sudo ovs-vsctl add-br ovsbr0
+ubuntu@host01:~$ sudo ovs-vsctl add-port ovsbr0 gw1 -- set interface gw1 type=internal
+ubuntu@host01:~$ sudo ip address add 10.90.0.1/24 dev gw1
+ubuntu@host01:~$ sudo ip link set gw1 up
+ubuntu@host01:~$ sudo ovs-vsctl show
 44dc88be-1846-4a9f-93b4-c2586d5646f4
     Bridge ovsbr0
         Port ovsbr0
@@ -437,10 +455,10 @@ openstack@host01:~$ sudo ovs-vsctl show
             Interface gw1
                 type: internal
     ovs_version: "2.13.3"
-openstack@host01:~$ sudo ip addr del 10.90.0.2/24 dev vethH
-openstack@host01:~$ sudo ip link set vethH nomaster
-openstack@host01:~$ sudo ovs-vsctl add-port ovsbr0 vethH
-openstack@host01:~$ sudo ovs-vsctl show
+ubuntu@host01:~$ sudo ip addr del 10.90.0.2/24 dev vethH
+ubuntu@host01:~$ sudo ip link set vethH nomaster
+ubuntu@host01:~$ sudo ovs-vsctl add-port ovsbr0 vethH
+ubuntu@host01:~$ sudo ovs-vsctl show
 44dc88be-1846-4a9f-93b4-c2586d5646f4
     Bridge ovsbr0
         Port vethH
@@ -452,7 +470,7 @@ openstack@host01:~$ sudo ovs-vsctl show
             Interface gw1
                 type: internal
     ovs_version: "2.13.3"
-openstack@host01:~$ ping 10.90.0.3
+ubuntu@host01:~$ ping 10.90.0.3
 PING 10.90.0.3 (10.90.0.3) 56(84) bytes of data.
 64 bytes from 10.90.0.3: icmp_seq=1 ttl=64 time=1.56 ms
 64 bytes from 10.90.0.3: icmp_seq=2 ttl=64 time=0.067 ms
@@ -470,14 +488,14 @@ rtt min/avg/max/mdev = 0.067/0.564/1.557/0.702 ms
 ให้ผู้อ่านปฏิบัติงานต่อที่เทอร์มินอลของเครื่อง host01
 <p>
 <pre>
-openstack@host01:~$ sudo sysctl -w net.ipv4.ip_forward=1
+ubuntu@host01:~$ sudo sysctl -w net.ipv4.ip_forward=1
 net.ipv4.ip_forward = 1
-openstack@host01:~$ sysctl net.ipv4.ip_forward
+ubuntu@host01:~$ sysctl net.ipv4.ip_forward
 net.ipv4.ip_forward = 1
-openstack@host01:~$ sudo iptables -t nat -A POSTROUTING -s 10.90.0.0/24 -o ens3 -j MASQUERADE
-openstack@host01:~$ sudo iptables -F
-openstack@host01:~$ sudo iptables -P FORWARD ACCEPT
-openstack@host01:~$ 
+ubuntu@host01:~$ sudo iptables -t nat -A POSTROUTING -s 10.90.0.0/24 -o ens3 -j MASQUERADE
+ubuntu@host01:~$ sudo iptables -F
+ubuntu@host01:~$ sudo iptables -P FORWARD ACCEPT
+ubuntu@host01:~$ 
 </pre>
 <p>
 <p>
@@ -586,22 +604,22 @@ bin        etc        lib        mnt        opt        root       sbin       sys
 root@mybox:/$ 
 </pre>
 <p>
-สุดท้ายเมื่อผู้อ่าน exit จากเนมสเปซ คอนเทนเนอร์จะจบการประมวลผล อิมเมจของคอนเทนเนอร์จะถูกเก็บใน /home/openstack/containers/mybox
+สุดท้ายเมื่อผู้อ่าน exit จากเนมสเปซ คอนเทนเนอร์จะจบการประมวลผล อิมเมจของคอนเทนเนอร์จะถูกเก็บใน /home/ubuntu/containers/mybox
 <p>
 <pre>
 root@mybox:/$ 
 root@mybox:/$ exit
 exit
-root@host01:/home/openstack# 
-root@host01:/home/openstack# exit
+root@host01:/home/ubuntu# 
+root@host01:/home/ubuntu# exit
 exit
-openstack@host01:~$ ls
+ubuntu@host01:~$ ls
 containers  images
-openstack@host01:~$ 
-openstack@host01:~$ ls containers/mybox/
+ubuntu@host01:~$ 
+ubuntu@host01:~$ ls containers/mybox/
 MYBOX.txt  bin  dev  etc  home  lib  media  mnt  oldroot  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-openstack@host01:~$ 
-openstack@host01:~$
+ubuntu@host01:~$ 
+ubuntu@host01:~$
 </pre>
 <p>
 <h2>11. บทสรุป</h2>
