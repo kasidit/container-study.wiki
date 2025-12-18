@@ -232,7 +232,9 @@ network:
         forward-delay: 0
       addresses:
       - 172.16.200.2/16
-      gateway4: 172.16.0.1
+      routes: 
+      - to: default
+        via: 172.16.0.1
       nameservers:
         addresses:
         - 8.8.8.8
@@ -429,7 +431,9 @@ network:
     ens3:
       addresses:
       - 172.16.200.2/16
-      gateway4: 172.16.0.1
+      routes: 
+      - to: default
+        via: 172.16.0.1
       nameservers:
         addresses:
         - 8.8.8.8
